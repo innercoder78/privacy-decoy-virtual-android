@@ -27,6 +27,8 @@ jobs:
           test "$GITHUB_TRIGGERING_ACTOR" = "$GITHUB_ACTOR"
           test "$HOSTED/$RUNNER_OS/$RUNNER_ARCH" = github-hosted/Linux/X64
           test "${ImageOS:?}/${ImageVersion:?}" = "ubuntu24/$ALLOWED_IMAGE"
+      - name: Refuse pending independent confinement qualification
+        run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}

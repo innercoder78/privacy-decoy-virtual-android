@@ -333,3 +333,5 @@ records three unauthorized merges, original rejection and recovery
 receipts, verified Actions execution, cleanup and the failed activation gate.
 
 [QEMU TCG interpreter and ordinary-app execution](gate-0-companion-source-controls.md#qemu-tcg-interpreter-and-ordinary-app-execution) records the non-executable translation buffer and the remaining whole-worker and interactive-guest questions.
+
+The [executable confinement qualification and corrected execution lock](gate-0-companion-source-controls.md#executable-confinement-qualification-and-corrected-execution-lock) register a manual synthetic kernel test, its operation-level refusals, exact source receipts and the independent authorization procedure. The hosted observations remain outstanding.

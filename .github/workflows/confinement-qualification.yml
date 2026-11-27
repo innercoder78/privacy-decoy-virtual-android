@@ -1,0 +1,43 @@
+name: Qualify disposable Rust confinement
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: confinement-qualification
+  cancel-in-progress: false
+jobs:
+  qualify:
+    environment: confinement-qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Verify protected authorization and assigned image
+        env:
+          ALLOWED_RUN: ${{ vars.QUALIFICATION_RUN_ID }}
+          ALLOWED_SHA: ${{ vars.QUALIFICATION_SOURCE_SHA }}
+          ALLOWED_ACTOR: ${{ vars.QUALIFICATION_ACTOR_ID }}
+          ALLOWED_IMAGE: ${{ vars.QUALIFICATION_IMAGE_VERSION }}
+          HOSTED: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REPOSITORY" == innercoder78/privacy-decoy-virtual-android ]]
+          [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_REF_PROTECTED" == true ]]
+          [[ "${ALLOWED_RUN:?}" == "$GITHUB_RUN_ID" && "${ALLOWED_SHA:?}" == "$GITHUB_SHA" ]]
+          [[ "${ALLOWED_ACTOR:?}" == "$GITHUB_ACTOR_ID" && "$GITHUB_TRIGGERING_ACTOR" == "$GITHUB_ACTOR" ]]
+          [[ "$GITHUB_RUN_ATTEMPT" == 1 && "$HOSTED/$RUNNER_OS/$RUNNER_ARCH" == github-hosted/Linux/X64 ]]
+          [[ "${ImageOS:?}" == ubuntu24 && "${ImageVersion:?}" == "${ALLOWED_IMAGE:?}" ]]
+          [[ "$(uname -m)" == x86_64 ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ && "$GITHUB_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$ImageVersion" =~ ^[A-Za-z0-9._-]{1,64}$ ]]
+          grep -Fxq 'VERSION_ID="24.04"' /etc/os-release
+          printf 'Qualification source=%s run=%s image=ubuntu24/%s attempt=1\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$ImageVersion"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          clean: false
+      - name: Qualify kernel boundaries with synthetic fixtures
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          sudo -n /usr/bin/python3 -IB .github/scripts/confinement-qualification.py observe
