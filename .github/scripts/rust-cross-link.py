@@ -86,6 +86,7 @@ def git_object(kind, data):
 
 
 def verify_sources(directory):
+    raise ValueError("confinement-unverified")
     inventory = {}
     for crate, (oid, count, license_target) in CRATE_TREES.items():
         observed, rows = tree_inventory(directory / crate, license_target)
@@ -150,6 +151,7 @@ def gpg_status(output, returncode):
 
 
 def authenticated(path, expected, ring):
+    raise ValueError("confinement-unverified")
     result = subprocess.run(["/usr/bin/gpgv", "--homedir", str(ring.parent), "--keyring", str(ring),
                              "--status-fd", "1", str(path) + ".asc", str(path)],
                             close_fds=True, capture_output=True, timeout=90, text=True,
@@ -160,6 +162,7 @@ def authenticated(path, expected, ring):
 
 
 def verify_distribution(directory, ring):
+    raise ValueError("confinement-unverified")
     path = directory / "channel-rust-1.100.0.toml"
     authenticated(path, MANIFEST, ring)
     manifest = tomllib.loads(path.read_text())
@@ -186,6 +189,7 @@ BASE_ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "HOME": "/nonexistent"}
 
 
 def command(*args, output=False):
+    raise ValueError("confinement-unverified")
     return subprocess.run(args, check=True, close_fds=True, env={**BASE_ENV, "GIT_CONFIG_NOSYSTEM":"1", "GIT_CONFIG_GLOBAL":"/dev/null", "GIT_TERMINAL_PROMPT":"0"},
                           stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                           stdout=subprocess.PIPE if output else subprocess.DEVNULL).stdout
@@ -244,6 +248,7 @@ def extract(path, destination):
 
 
 def prefix_install(root, prefix, expected):
+    raise ValueError("confinement-unverified")
     require((root / "components").read_text().splitlines() == [expected], "component-identity")
     for component in (expected,):
         folder = root / portable(component)
@@ -263,6 +268,7 @@ def prefix_install(root, prefix, expected):
 
 
 def fetch(url, path, maximum):
+    raise ValueError("confinement-unverified")
     import urllib.request
     class RejectRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args):
@@ -274,6 +280,7 @@ def fetch(url, path, maximum):
 
 
 def acquire(volume):
+    raise ValueError("confinement-unverified")
     import shutil
     data = volume / "inputs"
     data.mkdir()
@@ -312,6 +319,7 @@ def acquire(volume):
 
 
 def release_sources(volume, data):
+    raise ValueError("confinement-unverified")
     import shutil
     db = volume / "release.git"
     command("git", "init", "--bare", "--template=", str(db))
@@ -446,6 +454,7 @@ def audit_build(uid, parent_net):
 
 
 def worker(mode, uid, net):
+    raise ValueError("confinement-unverified")
     import resource
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     if mode != "control-filter":
@@ -489,6 +498,7 @@ def worker(mode, uid, net):
 
 
 def run_cage(volume, group, mode, uid, inputs, output):
+    raise ValueError("confinement-unverified")
     script = Path(__file__).resolve()
     net = os.readlink("/proc/self/ns/net")
     # The outer unit bounds acquisition and all children. The child cgroup can be killed independently.
@@ -506,7 +516,7 @@ def run_cage(volume, group, mode, uid, inputs, output):
             "--ro-bind", str(script.with_name("inspect-rust-cross-link.py")), "/inspector.py",
             "--ro-bind", str(cg), "/limits", "--bind", str(output), "/out"]
     if mode == "inspect":
-        args += ["--ro-bind", str(volume / "build"), "/sealed"]
+        args += ["--ro-bind", str(volume / "sealed"), "/sealed"]
     args += ["--remount-ro", "/", "--clearenv", "--setenv", "PATH", "/usr/bin:/bin",
              "--setenv", "LANG", "C", "--", "/usr/bin/setpriv", "--reuid", str(uid),
              "--regid", str(uid), "--clear-groups", "--no-new-privs", "--bounding-set=-all",
@@ -543,6 +553,7 @@ def run_cage(volume, group, mode, uid, inputs, output):
 
 
 WORKER_REASONS = (
+    'confinement-unverified',
     'address-mode',
     'aggregate-memory-events',
     'allocation-ownership',
@@ -967,7 +978,64 @@ def report_controls():
 
 
 
+SEALED_OUTPUTS = ("libprobe.so", "probe.map", "libbitflags.rlib", "liblibc.rlib",
+                  "libvmm_sys_util.rlib")
+
+
+def seal_outputs(build, sealed):
+    # The caller has killed and drained the producer cgroup. Export only named files.
+    sealed.mkdir(mode=0o700)
+    for name in SEALED_OUTPUTS:
+        source = build / name
+        info = source.lstat()
+        require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and
+                0 < info.st_size <= 128 << 20, "output-type")
+        destination = sealed / name
+        # Distinct bind mounts may share a device but reject rename with EXDEV.
+        with source.open("rb") as reader, destination.open("xb") as writer:
+            copy_stream(reader, writer, info.st_size)
+        require(destination.stat().st_size == info.st_size, "output-type")
+        destination.chmod(0o444)
+    sealed.chmod(0o555)
+
+
 def supervise():
+    raise ValueError("confinement-unverified")
+
+
+def require_refusal(check, reason):
+    try:
+        check()
+    except ValueError as exc:
+        if exc.args == (reason,):
+            return
+        raise
+    raise ValueError("ineffective-isolation-control")
+
+
+def limit_controls(group, host_storage):
+    # No worker enters this empty child. The ancestor ceiling stays in force.
+    fixture = group / "limit-control"
+    fixture.mkdir()
+    try:
+        memory = fixture / "memory.max"
+        swap = fixture / "memory.swap.max"
+        memory.write_text(str(8 * GIB))
+        swap.write_text("0")
+        memory_bounds(fixture)
+        memory.write_text("max")
+        require_refusal(lambda: memory_bounds(fixture), "memory-limit")
+        memory.write_text(str(8 * GIB))
+        swap.write_text("4096")
+        require_refusal(lambda: memory_bounds(fixture), "memory-limit")
+    finally:
+        fixture.rmdir()
+    # The host backing directory is outside the private 10 GiB filesystem.
+    require_refusal(lambda: filesystem_limit(host_storage), "storage-limit")
+
+
+def supervised_experiment():
+    raise ValueError("confinement-unverified")
     import platform
     import shutil
     import tempfile
@@ -999,6 +1067,7 @@ def supervise():
             Path(file).unlink()
             try:
                 filesystem_limit(volume)
+                limit_controls(cg, Path(tmp))
                 REPORT.passed("limits")
                 REPORT.begin("host-runtime")
                 empty = volume / "empty"
@@ -1016,6 +1085,10 @@ def supervise():
                     os.chown(out, uid, uid)
                     command("mount", "--bind", str(out), str(out))
                     command("mount", "-o", "remount,bind,noexec,nosuid,nodev", str(out))
+                    if name == "preflight":
+                        os.chown(out, 61002, 61002)
+                        run_cage(volume, cg, name, 61002, empty, out)
+                        os.chown(out, uid, uid)
                     if name == "build":
                         inputs = acquire(volume)
                         REPORT.passed("installed-inputs")
@@ -1028,15 +1101,10 @@ def supervise():
                     REPORT.passed(name,peak_memory=peak)
                     if name == "build":
                         REPORT.begin("seal")
-                        for file_name in ("libprobe.so", "probe.map"):
-                            artifact = out / file_name
-                            st = artifact.lstat()
-                            require(stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and
-                                    0 < st.st_size <= 128 << 20, "output-type")
-                            os.chown(artifact, 0, 0)
-                            artifact.chmod(0o444)
-                        os.chown(out, 0, 0)
-                        out.chmod(0o555)
+                        sealed = volume / "sealed"
+                        seal_outputs(out, sealed)
+                        command("mount", "--bind", str(sealed), str(sealed))
+                        command("mount", "-o", "remount,bind,ro,noexec,nosuid,nodev", str(sealed))
                         REPORT.passed("seal")
                 REPORT.begin("resource-events")
                 events = dict(line.split() for line in (cg / "memory.events").read_text().splitlines())
@@ -1091,7 +1159,8 @@ def host_runtime(volume):
     for file in files:
         src = stage(file)
         # Only independently installed runner objects are passed to ldd.
-        output = command("ldd", str(src), output=True).decode()
+        output = subprocess.check_output(["/usr/bin/ldd", str(src)], env=BASE_ENV,
+                                         stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30).decode()
         require("not found" not in output, "host-library")
         for dependency in re.findall(r"(?:=>\s+|^\s*)(/[^\s]+)\s+\(0x[0-9a-f]+\)",output,re.M):
             stage(Path(dependency))

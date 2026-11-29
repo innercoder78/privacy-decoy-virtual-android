@@ -315,9 +315,77 @@ def verify_linux_validation(snapshot, evidence):
     return verify_rust_preparation(registered_snapshot(snapshot), evidence)
 
 
+QUALIFICATION_FILES = {
+    '.github/scripts/inspect-rust-cross-link.py': 'a2c54ca41a62762e1dbe6ef51a4fcec05db105f339abed9e0264ed29d346259f',
+    '.github/scripts/rust-cross-link.py': '15c7b3adc02ff449c773b471d27580c37e269e8c40bd0dac2615e5d2aa651b2a',
+    '.github/workflows/rust-cross-link.yml': '998358102a4bee4030b1fe7841d1c28df68b193d18582d38aebf5d989eb6bb8f',
+    '.github/scripts/validate-foundation.py': 'ed40e774d8231d3d427465dcb367953ae5968ccaafb37492b842b6aa844517a9',
+    '.github/workflows/foundation.yml': 'b42eea3f8a5032ac3f8291179377006020f66bc621b313ceacfb32dfc144c455',
+    '.github/scripts/confinement-qualification.py': '312d857be645c65c291a604aabf2c260da3b845758e8687ebbaaacc6a753eb99',
+    '.github/scripts/test-confinement-qualification.py': 'c554fa9afd5b4ee4b5e394023194cad00aabd9e52d19db5830e8f90e5831ab1b',
+    '.github/workflows/confinement-qualification.yml': '7b5902134bb50782359f1c63dc7e6a42208696633c9586bfae6aac88ed31e478',
+}
+
+
+def predecessor_for_qualification(snapshot):
+    check_source_modes(snapshot)
+    previous = snapshot.copy()
+    evidence = snapshot['docs/evidence/gate-0-companion-source-controls.md'][1]
+    for path, digest in QUALIFICATION_FILES.items():
+        entry = previous.pop(path, None)
+        source_require(entry is not None and hashlib.sha256(entry[1]).hexdigest() == digest,
+                       'exact-confinement-qualification')
+        if path in RUST_PREPARATION and path != '.github/scripts/validate-foundation.py':
+            # PR 113 preserves all three original new-file patches verbatim.
+            marker = b'+++ b/' + path.encode() + b'\n@@ -0,0 +1,'
+            source_require(marker in evidence, 'historical-preparation-receipt')
+            extent, body = evidence.split(marker, 1)[1].split(b' @@\n', 1)
+            count = int(extent)
+            rows = body.splitlines(keepends=True)[:count]
+            source_require(len(rows) == count and all(line.startswith(b'+') for line in rows),
+                           'historical-preparation-receipt')
+            previous[path] = ('100644', b''.join(line[1:] for line in rows))
+        elif path == '.github/scripts/validate-foundation.py':
+            insert = b''.join(b'    "' + name.encode() + b'",\n' for name in QUALIFICATION_FILES
+                              if name not in RUST_PREPARATION and name != FOUNDATION_WORKFLOW)
+            previous[path] = ('100644', entry[1].replace(insert, b'', 1))
+        elif path == FOUNDATION_WORKFLOW:
+            previous[path] = ('100644', entry[1].replace(
+                b'          python3 -IB .github/scripts/test-confinement-qualification.py\n', b'', 1))
+    return previous
+
+
+def verify_qualification(snapshot, evidence):
+    return verify_linux_validation(predecessor_for_qualification(snapshot), evidence)
+
+
+def qualification_controls(current, evidence):
+    verify_qualification(current, evidence)
+    for path in QUALIFICATION_FILES:
+        removed = current.copy()
+        removed.pop(path)
+        expect_source_rejection(verify_qualification, removed, evidence, 'exact-confinement-qualification', path)
+        expect_source_rejection(verify_qualification, {**current, path: ('100755', current[path][1])},
+                                evidence, 'regular-source-modes', path)
+    for path, before, after in (
+        ('.github/scripts/rust-cross-link.py', b'raise ValueError("confinement-unverified")', b'pass'),
+        ('.github/workflows/rust-cross-link.yml', b'run: exit 1', b'run: true'),
+        ('.github/workflows/confinement-qualification.yml', b'$GITHUB_REF_PROTECTED', b'true'),
+        ('.github/scripts/confinement-qualification.py', b'code == 0 and data', b'data'),
+        ('.github/scripts/test-confinement-qualification.py', b'    lock_controls()\n', b''),
+    ):
+        changed = current[path][1].replace(before, after, 1)
+        source_require(changed != current[path][1], 'ineffective-mutation')
+        expect_source_rejection(verify_qualification, {**current, path: ('100644', changed)},
+                                evidence, 'exact-confinement-qualification', path)
+    print('PASS exact confinement source, modes, removed tests, authority, failure and lock mutations')
+
+
 def preparation_controls():
     current = working_source()
     evidence = (SOURCE_BASE, PROTECTED.copy())
+    qualification_controls(current, evidence)
+    current = predecessor_for_qualification(current)
     snapshot = registered_snapshot(current)
     verify_linux_validation(current, evidence)
     workflow = current[FOUNDATION_WORKFLOW][1]
@@ -347,7 +415,7 @@ def preparation_controls():
 
 
 def previous_for_audit():
-    return verify_linux_validation(working_source(), (SOURCE_BASE, PROTECTED.copy()))
+    return verify_qualification(working_source(), (SOURCE_BASE, PROTECTED.copy()))
 
 
 def check_adr_worktree(file):
@@ -1633,7 +1701,7 @@ def qualification_source_identity(snapshot):
 def qualify_signed_pair(paths, receipts=None):
     """Read-only staged verifier. There is currently NO successful admission path."""
     snapshot = working_source()
-    verify_linux_validation(snapshot, (SOURCE_BASE, PROTECTED.copy()))
+    verify_qualification(snapshot, (SOURCE_BASE, PROTECTED.copy()))
     originals = original_pair(paths)
     certificates = []
     for _, raw in originals:
@@ -2565,7 +2633,7 @@ def main():
             require(protected_evidence(snapshot) == PROTECTED, 'baseline protected evidence')
             print('PASS: public baseline Git blobs/modes recomputed (not independent authentication)')
         else:
-            verify_linux_validation(snapshot, (SOURCE_BASE, PROTECTED.copy()))
+            verify_qualification(snapshot, (SOURCE_BASE, PROTECTED.copy()))
             print('PASS: exact proposed source delta only; independent review and qualification still required')
         return
     preparation_controls()

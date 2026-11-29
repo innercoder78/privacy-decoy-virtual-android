@@ -6951,3 +6951,59 @@ Both before and after modes are 100644. Against the two registered blobs, apply 
 +      - name: Refuse pending independent confinement qualification
 +        run: exit 1
 ```
+
+### Executable confinement qualification and corrected execution lock
+
+The preflight on 2026-11-27 found zero open PRs. The remote advertisement, fetch and tracking ref agreed on protected main at `2a9d9ffb363b8e8154886ee668ab1c4cbfb27465`. The main foundation run completed successfully. PRs 111–116 progressed from distribution provenance through the proposed experiment, exact registration, Linux fixture validation and the confinement stop. The qualification environment inventory was empty.
+
+PR 116's historical patch and both proposed identities remain above. Its workflow stopped before checkout and its supervisor refused. The worker dispatcher, callable experiment and separate file inspector still accepted experimental operations. The owner confirmed that the lock covers all those paths. The correction retains the workflow stop and five-file handoff. It refuses direct worker and cage entry, supervisor entry, acquisition and release fetch, experimental verification and installation, and the experiment's command launcher. The independent inspector exposes only fixed internally generated fixtures for testing. Its file-taking entry points refuse before opening an input. Displaying the historical recipe or probe returns text. The lock applies to the reviewed program and entry points. Trusted host administration and arbitrary Python code execution are outside this claim.
+
+#### Source receipts
+
+The table covers executable and admission changes. Every entry has Git mode `100644`. The admission verifier checks the complete protected bytes, reconstructs its predecessor from the historical evidence and replays the earlier admission. The existing three independently reviewed files retain their original review rules.
+
+| Path | Git blob | SHA-256 |
+| --- | --- | --- |
+| `.github/scripts/confinement-qualification.py` | `3b6937570a4d305cfc230e1e7dd4c45e4709bef7` | `312d857be645c65c291a604aabf2c260da3b845758e8687ebbaaacc6a753eb99` |
+| `.github/scripts/inspect-rust-cross-link.py` | `4b758a9511dbad77c339c2edd255f3c599d2c97c` | `a2c54ca41a62762e1dbe6ef51a4fcec05db105f339abed9e0264ed29d346259f` |
+| `.github/scripts/rust-cross-link.py` | `ff7bc17653a518a2ef7f2358189b3a5de4aa28ce` | `15c7b3adc02ff449c773b471d27580c37e269e8c40bd0dac2615e5d2aa651b2a` |
+| `.github/scripts/test-confinement-qualification.py` | `9b919ff18aecc1edaabbe68780a381e059b0bb2a` | `c554fa9afd5b4ee4b5e394023194cad00aabd9e52d19db5830e8f90e5831ab1b` |
+| `.github/scripts/test-memory-diagnostic.py` | `7579999c1da98015e46a166f75aea6686d99d490` | `8d1ba92465eb9157206f932e84ba471915c1d875a21bc94bef59df0f6f56f6fc` |
+| `.github/scripts/validate-foundation.py` | `38f6404685359082c0b55f02de755fc77eb24db6` | `ed40e774d8231d3d427465dcb367953ae5968ccaafb37492b842b6aa844517a9` |
+| `.github/workflows/confinement-qualification.yml` | `f6f1f16c04d9deb6be5c28541aeb23dfbbcfbcaa` | `7b5902134bb50782359f1c63dc7e6a42208696633c9586bfae6aac88ed31e478` |
+| `.github/workflows/foundation.yml` | `814f746561f7e407daffc59f2a06f95857dd5400` | `b42eea3f8a5032ac3f8291179377006020f66bc621b313ceacfb32dfc144c455` |
+| `.github/workflows/rust-cross-link.yml` | `8f745313b1e6a0e22e780d4cf57eb997a69f6ea9` | `998358102a4bee4030b1fe7841d1c28df68b193d18582d38aebf5d989eb6bb8f` |
+
+The corrected three-file patch is 111005 bytes with SHA-256 `8c06bec351d06872f4b248d073e079ccd532c92b16bb6f52a881ff07f589bb24`. From the reviewed checkout, reproduce its LF bytes using Git with the following arguments. The preparation replay applied the patch to an isolated index populated from canonical predecessors and compared all three resulting blobs and modes.
+
+```sh
+git diff --no-ext-diff --no-textconv --full-index --no-renames --unified=0 \
+  2a9d9ffb363b8e8154886ee668ab1c4cbfb27465 HEAD -- \
+  .github/scripts/inspect-rust-cross-link.py .github/scripts/rust-cross-link.py \
+  .github/workflows/rust-cross-link.yml
+```
+
+#### Required hosted observations
+
+Each row is outstanding. The observer accepts fixed ordered evidence and the independently observed systemd result. Missing observations or unexpected statuses fail the job. A failure-injection case succeeds only when its designated failure and disposal are both observed.
+
+| Case | Required observation |
+| --- | --- |
+| Memory and swap | An external observer sees the populated unit at 8 GiB with zero swap. An empty child independently omits its memory limit and permits one page of swap. Each change must trigger the registered refusal. Two live Python allocations of 34 MiB share a 64 MiB child with group OOM enabled. Both processes must die by SIGKILL, max/OOM/OOM-kill counters must increase and the group must be empty. |
+| Fixed storage | Verify full allocated blocks in the backing file and at least 1 GiB free host reserve after allocation. Measure the ext4 capacity and reject the measured over-limit host filesystem. On a 64 MiB image, write and sync alternating directories until ENOSPC. The same extraction preflight must accept a fitting synthetic archive and reject it when the remaining space is insufficient. The full cage uses a separately allocated 10 GiB image. |
+| Lifetime and interruption | The observer sees a live descendant in the unit's delegated group, its private mount and the active loop association. The sleeping descendant ignores TERM. A 20-second systemd deadline must report timeout, an independent interruption must report a signal, and worker failure must propagate its specific status. The descendant, unit group, loop association and backing directory must disappear. |
+| Worker authority | Probe UID/GID 61001 and 61002 under setpriv, without supplementary groups, effective capabilities or privilege gains. Compare PID, network, IPC and UTS identities with the parent. Check routes, actual socket and socketpair denial, syscall filtering, closed inherited descriptors, read-only inputs and actual EACCES on execution from the writable output mount. Withdraw each namespace separately. Other negative cases change identity, retain a bounding capability, disable the filter, propagate a harmless FD, grant input writes or permit fixture execution. Each must reach its designated detector. |
+| Inspection handoff | A confined producer creates five named files and an extra file. Kill and drain its cgroup before sealing. Missing, empty, hard-linked, symlinked, oversized and FIFO sources must be rejected. The inspector must read precisely the five expected bytestrings from a separate root-owned read-only/noexec mount and receive a write refusal. Writable mount and writable file controls exercise those detectors independently. |
+| Failure and evidence | Inject failure during setup, after mounting, in the inspection worker and in an ordinary worker. The external observer checks disposal even on protocol failure. Require the complete bounded positive protocol plus zero unit status. Reject partial, malformed and additional rows. Publish fixed observations only after validation. A successful qualification has no effect on the experimental stops. |
+
+#### Preparation evidence and owner authorization
+
+Portable supervisor and inspector self-tests passed, including the synthetic tool transcripts. Local qualification controls exercised the direct CLI and callable refusals, guard removal, manual workflow ordering, authorization mismatches, absent authorization values, truncated and nonzero-status evidence, and simulated leftover groups, mounts and loop associations. Foundation and Markdown links, harness manifest, source admission and historical controls, ADR-0007 prospective checkout, desktop readiness, offline image, frame copy, Gradle distribution and installed tools passed. Repository validation ran 152 tests with four platform skips. Linux host-tool assembly and all privileged kernel observations on these bytes remain outstanding. Foundation and the existing Android harness PR workflow apply to this diff. The dedicated qualification and experiment are manual-only.
+
+1. After independent review and merge, verify the exact full merge SHA on protected main in the canonical public repository. Confirm free standard Ubuntu 24.04 x64 eligibility, available quota, and an explicitly reviewed Ubuntu 24 image release. The VM must have the already-installed host tools, at least 8 GiB available memory and enough free space to allocate 10 GiB and retain 1 GiB. [GitHub-hosted runner specifications](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+2. Create the dedicated `confinement-qualification` environment. Select only branch `main`, add no tag rule, require an eligible independent reviewer with at least read access, enable prevention of self-review, and disable administrator bypass. Verify the resulting configuration before dispatch. Any one eligible required reviewer can approve. Keep experiment authorization separate. [GitHub deployment protection rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
+3. Verify that no available repository or organization variable supplies any of the four qualification names. In the dedicated environment, bind `QUALIFICATION_SOURCE_SHA` to the reviewed merge, `QUALIFICATION_ACTOR_ID` to the designated dispatcher's numeric ID and `QUALIFICATION_IMAGE_VERSION` to the reviewed release. Start with `QUALIFICATION_RUN_ID` absent. Dispatch **Qualify disposable Rust confinement** once on main. While deployment approval is pending, independently verify the workflow, event, SHA, actor, runner label, run ID and attempt 1. Set the environment's `QUALIFICATION_RUN_ID` to that allocated ID and recheck all four values.
+4. The independent reviewer approves only that deployment. Environment variables become available on the runner after job start. The reviewer preauthorizes a specific image version. The first job step checks the assigned image, OS, architecture, hosted class and complete authorization before checkout or sudo. A missing, stale or mismatching value fails the run. [GitHub variable timing](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#configuration-variable-precedence)
+5. Clear all four environment values after success, failure, cancellation or rejection and verify their absence. Treat any incomplete or contradictory result as outstanding. A replacement allocation requires a new owner decision. Do not rerun the same ID or release the Rust experiment.
+
+Gate 0 remains **Unresolved**. Gates A–G remain **Not reached**. ADR-0004 Option A and ADR-0006/0007 retain their dispositions.
