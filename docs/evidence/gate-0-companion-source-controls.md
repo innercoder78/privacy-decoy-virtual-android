@@ -7000,10 +7000,32 @@ Each row is outstanding. The observer accepts fixed ordered evidence and the ind
 
 Portable supervisor and inspector self-tests passed, including the synthetic tool transcripts. Local qualification controls exercised the direct CLI and callable refusals, guard removal, manual workflow ordering, authorization mismatches, absent authorization values, truncated and nonzero-status evidence, and simulated leftover groups, mounts and loop associations. Foundation and Markdown links, harness manifest, source admission and historical controls, ADR-0007 prospective checkout, desktop readiness, offline image, frame copy, Gradle distribution and installed tools passed. Repository validation ran 152 tests with four platform skips. Linux host-tool assembly and all privileged kernel observations on these bytes remain outstanding. Foundation and the existing Android harness PR workflow apply to this diff. The dedicated qualification and experiment are manual-only.
 
-1. After independent review and merge, verify the exact full merge SHA on protected main in the canonical public repository. Confirm free standard Ubuntu 24.04 x64 eligibility, available quota, and an explicitly reviewed Ubuntu 24 image release. The VM must have the already-installed host tools, at least 8 GiB available memory and enough free space to allocate 10 GiB and retain 1 GiB. [GitHub-hosted runner specifications](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
-2. Create the dedicated `confinement-qualification` environment. Select only branch `main`, add no tag rule, require an eligible independent reviewer with at least read access, enable prevention of self-review, and disable administrator bypass. Verify the resulting configuration before dispatch. Any one eligible required reviewer can approve. Keep experiment authorization separate. [GitHub deployment protection rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
+1. After this reviewer correction is approved and merged under the existing PR protections, verify the exact full merge SHA on protected main in the canonical public repository. Confirm free standard Ubuntu 24.04 x64 eligibility, available quota, and an explicitly reviewed Ubuntu 24 image release. The VM must have the already-installed host tools, at least 8 GiB available memory and enough free space to allocate 10 GiB and retain 1 GiB. [GitHub-hosted runner specifications](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+2. Create the dedicated `confinement-qualification` environment. Select only branch `main`, add no tag rule, list the repository owner as the sole required reviewer, allow self-review for this one qualification deployment, and disable administrator bypass. Verify those settings and the numeric ID of the dispatching owner before dispatch. Keep experiment authorization separate. [GitHub deployment protection rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
 3. Verify that no available repository or organization variable supplies any of the four qualification names. In the dedicated environment, bind `QUALIFICATION_SOURCE_SHA` to the reviewed merge, `QUALIFICATION_ACTOR_ID` to the designated dispatcher's numeric ID and `QUALIFICATION_IMAGE_VERSION` to the reviewed release. Start with `QUALIFICATION_RUN_ID` absent. Dispatch **Qualify disposable Rust confinement** once on main. While deployment approval is pending, independently verify the workflow, event, SHA, actor, runner label, run ID and attempt 1. Set the environment's `QUALIFICATION_RUN_ID` to that allocated ID and recheck all four values.
-4. The independent reviewer approves only that deployment. Environment variables become available on the runner after job start. The reviewer preauthorizes a specific image version. The first job step checks the assigned image, OS, architecture, hosted class and complete authorization before checkout or sudo. A missing, stale or mismatching value fails the run. [GitHub variable timing](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#configuration-variable-precedence)
-5. Clear all four environment values after success, failure, cancellation or rejection and verify their absence. Treat any incomplete or contradictory result as outstanding. A replacement allocation requires a new owner decision. Do not rerun the same ID or release the Rust experiment.
+4. After verifying the allocated run and all four environment values, the owner manually approves only that deployment as its required reviewer. Environment variables become available on the runner after job start. The reviewer preauthorizes a specific image version. The first job step checks the assigned image, OS, architecture, hosted class and complete authorization before checkout or sudo. A missing, stale or mismatching value fails the run. [GitHub variable timing](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#configuration-variable-precedence)
+5. Clear all four environment values after success, failure, cancellation or rejection and verify their absence. Restore prevention of self-review and verify it is enabled. Treat any incomplete or contradictory result as outstanding. A replacement allocation requires a new owner decision. Do not rerun the same ID or release the Rust experiment.
+
+#### Hosted qualification preflight, 2026-11-28
+
+**Blocked before dispatch.** The canonical remote advertised protected `main` at
+`1ae597e950e562a3a45dac2884ea0b95c7c13e8e`. The fetched commit and GitHub's
+merge record agreed. The registered manual workflow selects the standard
+`ubuntu-24.04` runner, eligible for free use in this public repository.
+[PR #117](https://github.com/innercoder78/privacy-decoy-virtual-android/pull/117)
+and [hosted runner specifications](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+
+GitHub's collaborator inventory listed only the authenticated dispatching owner,
+with zero pending invitations. No independent reviewer had been designated.
+The environment inventory was empty. The repository variable inventory contained
+none of the four reserved names, and the repository belongs to a personal account.
+The qualification workflow had zero runs.
+
+PR #117 required a different account to approve the deployment. The owner confirmed that no independent account was available and requested the single-run reviewer correction above. The owner would both initiate and manually approve this deployment. The registered workflow already checks the dispatcher and run before checkout. This procedure change takes effect only after PR approval and merge.
+
+No environment or authorization variables were created. The dispatch remains
+unused. There is no run identity, assigned image or hosted enforcement result.
+All observations in the table above remain outstanding. The Rust experiment
+remains locked.
 
 Gate 0 remains **Unresolved**. Gates A–G remain **Not reached**. ADR-0004 Option A and ADR-0006/0007 retain their dispositions.
